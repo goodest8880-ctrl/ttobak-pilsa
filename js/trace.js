@@ -8,7 +8,7 @@
   var PREF = { 1: 300, 2: 170, 3: 128, 4: 100 };     // 수준별 알맞은 칸 크기(px)
   var MINS = { 1: 110, 2: 80, 3: 68, 4: 58 };
   var PEN = { s: 0.045, m: 0.064, l: 0.09 };       // 펜 굵기(칸 크기 대비)
-  var TONES = { light: '#cdd4de', medium: '#aab3c1', dark: '#87919f' };
+  var TONES = { light: '#cdd3dc', medium: '#a8b0bc', dark: '#848d99' };
 
   /* ---------- 글자 나누기와 줄 바꾸기(학습지와 같이 씀) ---------- */
   function unitOf(ch) { return PUNCT.test(ch) ? 0.5 : 1; }
@@ -125,7 +125,7 @@
     this.host = host;
     this.opts = opts || {};
     this.mode = this.opts.mode === 'copy' ? 'copy' : 'trace';
-    this.color = this.opts.color || '#1d2742';
+    this.color = this.opts.color || '#1c2024';
     this.strokes = [];
     this.page = 0;
     this.active = null;
@@ -265,7 +265,7 @@
       if (!c.punct) {
         ctx.save();
         ctx.setLineDash([S * 0.05, S * 0.05]);
-        ctx.strokeStyle = '#d3deee';
+        ctx.strokeStyle = '#dfe4ec';
         ctx.lineWidth = Math.max(1, S * 0.012);
         ctx.beginPath();
         ctx.moveTo(c.x + c.w / 2, c.y); ctx.lineTo(c.x + c.w / 2, c.y + c.h);
@@ -273,7 +273,7 @@
         ctx.stroke();
         ctx.restore();
       }
-      ctx.strokeStyle = '#9db2d4';
+      ctx.strokeStyle = '#b3bfd1';
       ctx.lineWidth = lw;
       ctx.strokeRect(c.x, c.y, c.w, c.h);
       if (!copy) {
@@ -289,7 +289,7 @@
       } else {
         var fs2 = S * 0.34;
         ctx.font = '700 ' + fs2 + 'px ' + FONT;
-        ctx.fillStyle = '#2d3a5e';
+        ctx.fillStyle = '#4d545e';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.fillText(c.ch, c.x + c.w / 2, c.y - S * 0.1);
@@ -507,7 +507,7 @@
       self.drawInk(ctx, i);
       ctx.restore();
       if (i > 0) {
-        ctx.fillStyle = '#e3e9f3';
+        ctx.fillStyle = '#e8e6e1';
         ctx.fillRect(0, Math.round(yOff * scale), cv.width, 2);
       }
       yOff += b.h;

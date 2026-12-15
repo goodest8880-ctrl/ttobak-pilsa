@@ -3,10 +3,20 @@
   'use strict';
   const $app = document.getElementById('app');
   const esc = Worksheet.esc;
+  const { ic, pic } = UI;
   const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
   const COLORS = [
-    { n: '검정', v: '#1d2742' }, { n: '파랑', v: '#2f5bd3' }, { n: '빨강', v: '#e0413a' }, { n: '초록', v: '#1f9d5c' }
+    { n: '검정', v: '#1c2024' }, { n: '파랑', v: '#3e63dd' }, { n: '빨강', v: '#e5484d' }, { n: '초록', v: '#23905d' }
   ];
+  /* 학생 그림 뒤에 깔리는 연한 색 */
+  const TINTS = ['#fff1d6', '#e6f0ff', '#e6f5ec', '#f0ebff', '#ffe9ee', '#e2f5f3', '#fdeee2'];
+  const tintOf = (e) => {
+    let h = 0;
+    for (const ch of String(e || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return TINTS[h % TINTS.length];
+  };
+  const lvStyle = (L) => '--tint:' + L.tint + ';--deep:' + L.deep;
+  const avatarHTML = (e) => '<span class="av" style="--tint:' + tintOf(e) + '" aria-hidden="true">' + pic(e) + '</span>';
   const MODE_NAME = { trace: '따라 쓰기', copy: '보고 쓰기' };
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   let current = null;           // 지금 화면의 정리 함수
@@ -96,11 +106,17 @@
     } catch (e) { toast('이 화면에서는 파일을 저장할 수 없어요.'); }
   }
 
+  function imagesReady(root) {
+    return Promise.all(Array.from(root.querySelectorAll('img')).map((im) => (im.complete ? null : new Promise((r) => {
+      im.addEventListener('load', r); im.addEventListener('error', r); setTimeout(r, 3000);
+    }))));
+  }
+
   function printPages(pages) {
     const root = document.getElementById('print-root');
     root.innerHTML = pages.join('');
-    const ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    ready.then(() => setTimeout(() => {
+    const fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    Promise.all([fonts, imagesReady(root)]).then(() => setTimeout(() => {
       try { window.print(); } catch (e) { toast('이 화면에서는 인쇄할 수 없어요.'); }
     }, 200));
   }
@@ -144,37 +160,34 @@
 
   function topbar(o) {
     return '<header class="topbar">' +
-      '<button class="icon-btn" data-act="nav" data-to="' + esc(o.back) + '" aria-label="' + esc(o.backLabel || '뒤로') + '">' + (o.backIcon || '⬅️') + '</button>' +
+      '<button class="icon-btn" data-act="nav" data-to="' + esc(o.back) + '" aria-label="' + esc(o.backLabel || '뒤로') + '">' + ic(o.backIcon || 'chevron-left') + '</button>' +
       '<h1>' + esc(o.title) + '</h1>' +
       (o.stu ? whoHTML(o.stu) : '') + (o.right || '') + '</header>';
   }
   function whoHTML(stu) {
-    return '<div class="who"><span class="av" aria-hidden="true">' + esc(stu.avatar) + '</span><span>' + esc(stu.name) + '</span></div>' +
-      '<button class="pill" data-act="nav" data-to="#/s/' + esc(stu.id) + '/stickers" aria-label="내 스티커 보기">⭐ ' + Store.stickerCount(stu.id) + '</button>';
+    return '<div class="who">' + avatarHTML(stu.avatar) + '<span>' + esc(stu.name) + '</span></div>' +
+      '<button class="pill" data-act="nav" data-to="#/s/' + esc(stu.id) + '/stickers" aria-label="내 스티커 ' + Store.stickerCount(stu.id) + '개 보기">' + pic('⭐') + Store.stickerCount(stu.id) + '</button>';
   }
 
   /* ---------- 첫 화면 ---------- */
   function hero(withTeacher) {
-    return '<header class="home-hero"><div class="grid-deco"></div><div class="inner">' +
-      '<div class="logo-mark" aria-hidden="true">✏️</div>' +
-      '<div><h1>또박또박 따라 쓰기</h1><p>손가락이나 펜으로 천천히 따라 써요.</p></div>' +
-      (withTeacher ? '<button class="btn small teacher-link" data-act="nav" data-to="#/t">🔒 선생님</button>' : '') +
-      '</div></header>';
+    return '<div class="home-bg" aria-hidden="true"></div><header class="appbar">' +
+      '<div class="brand"><span class="logo" aria-hidden="true">또</span><span><b>또박또박</b><small>따라 쓰기</small></span></div>' +
+      (withTeacher ? '<button class="btn soft small teacher-link" data-act="nav" data-to="#/t">' + ic('lock') + '선생님</button>' : '') +
+      '</header>';
   }
 
   function home() {
     if (!Store.settings.schoolType) return setup();
     const list = Store.state.students;
     $app.innerHTML = hero(true) +
-      '<main class="wrap"><section class="panel home-panel">' +
-      '<h2>누가 쓸까요?</h2>' +
-      '<div class="cards">' +
-      list.map((s) => '<button class="card" data-act="student" data-id="' + esc(s.id) + '"><span class="em" aria-hidden="true">' + esc(s.avatar) + '</span>' + esc(s.name) +
-        '<span class="sub">수준 ' + s.level + ' · ⭐ ' + Store.stickerCount(s.id) + '</span></button>').join('') +
-      '<button class="card guest" data-act="nav" data-to="#/s/guest"><span class="em" aria-hidden="true">✏️</span>그냥 쓰기<span class="sub">수준을 골라서 써요</span></button>' +
-      '</div>' +
-      (list.length ? '' : '<p class="hint" style="margin-top:18px">선생님 화면에서 학생을 등록하면 여기에 이름 카드가 생겨요.</p>') +
-      '</section></main>';
+      '<main class="wrap"><div class="page-head"><h2>누가 쓸까요?</h2>' +
+      '<p>' + (list.length ? '내 이름 카드를 눌러요.' : '선생님 화면에서 학생을 등록하면 여기에 이름 카드가 생겨요.') + '</p></div>' +
+      '<div class="people">' +
+      list.map((s) => '<button class="person" data-act="student" data-id="' + esc(s.id) + '">' + avatarHTML(s.avatar) + '<b>' + esc(s.name) + '</b>' +
+        '<span class="meta">수준 ' + s.level + '<i class="dot"></i>' + pic('⭐') + Store.stickerCount(s.id) + '</span></button>').join('') +
+      '<button class="person guest" data-act="nav" data-to="#/s/guest">' + avatarHTML('✏️') + '<b>그냥 쓰기</b><span class="meta">수준을 골라서 써요</span></button>' +
+      '</div></main>';
     bindActs($app, {
       student: (b) => {
         const s = student(b.dataset.id);
@@ -185,14 +198,14 @@
   }
 
   function setup() {
+    const T = PILSA.SCHOOL_TYPES;
+    const choice = (k, sub) => '<button class="choice" data-act="type" data-t="' + k + '">' +
+      '<span class="av" style="--tint:' + T[k].tint + '" aria-hidden="true">' + pic(T[k].icon) + '</span>' +
+      '<span><b>' + T[k].name + '</b><span class="sub">' + sub + '</span></span>' + ic('chevron-right', 'go') + '</button>';
     $app.innerHTML = hero(false) +
-      '<main class="wrap"><section class="panel home-panel">' +
-      '<h2>이 태블릿은 어디에서 쓰나요?</h2>' +
-      '<p class="hint" style="margin:-8px 0 18px">처음 한 번만 고르면 돼요. 고른 곳에 맞는 수준을 먼저 보여 줘요. 나중에 선생님 화면의 설정에서 바꿀 수 있어요.</p>' +
-      '<div class="setup-cards">' +
-      '<button class="card" data-act="type" data-t="school"><span class="em" aria-hidden="true">🏫</span>특수학교<span class="sub">수준 1~2를 먼저 보여 줘요</span></button>' +
-      '<button class="card" data-act="type" data-t="class"><span class="em" aria-hidden="true">📚</span>특수학급<span class="sub">수준 2~4를 먼저 보여 줘요</span></button>' +
-      '</div></section></main>';
+      '<main class="wrap"><div class="page-head"><h2>이 태블릿은 어디에서 쓰나요?</h2>' +
+      '<p>처음 한 번만 고르면 돼요. 고른 곳에 맞는 수준을 먼저 보여 줘요. 나중에 선생님 화면의 설정에서 바꿀 수 있어요.</p></div>' +
+      '<div class="choice-grid">' + choice('school', '수준 1~2를 먼저 보여 줘요') + choice('class', '수준 2~4를 먼저 보여 줘요') + '</div></main>';
     bindActs($app, {
       type: (b) => {
         Store.settings.schoolType = b.dataset.t;
@@ -210,8 +223,8 @@
     const rec = recommended();
     const order = [1, 2, 3, 4];
     const prog = Store.progressOf(sid);
-    $app.innerHTML = topbar({ back: '#/', backIcon: '🏠', backLabel: '처음 화면', title: '수준을 골라요', stu }) +
-      '<main class="wrap"><div class="levels" style="margin-top:24px">' +
+    $app.innerHTML = topbar({ back: '#/', backIcon: 'house', backLabel: '처음 화면', title: '수준을 골라요', stu }) +
+      '<main class="wrap"><div class="levels" style="margin-top:26px">' +
       order.map((n) => {
         const L = level(n);
         const list = Store.sentencesOf(n);
@@ -219,11 +232,12 @@
         const ex = list.slice(0, n === 1 ? 3 : 1).map((s) => firstLine(s.text)).join(', ');
         const isRec = rec.indexOf(n) >= 0;
         const badge = stu.level === n ? '내 수준' : (isRec ? '추천' : '');
-        return '<button class="level-card' + (isRec ? '' : ' dim') + '" style="background:' + L.color + '" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + n + '">' +
+        const pct = list.length ? Math.round(done / list.length * 100) : 0;
+        return '<button class="level-card' + (isRec ? '' : ' other') + '" style="' + lvStyle(L) + '" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + n + '">' +
           (badge ? '<span class="badge">' + badge + '</span>' : '') +
-          '<span class="em" aria-hidden="true">' + L.icon + '</span><span class="lv">수준 ' + n + '</span>' +
+          '<span class="lv-pic" aria-hidden="true">' + pic(L.icon) + '</span><span class="lv">수준 ' + n + '</span>' +
           '<span class="nm">' + esc(L.name) + '</span><span class="ex">' + esc(ex) + '</span>' +
-          '<span class="ex">' + done + ' / ' + list.length + ' 썼어요</span></button>';
+          '<span class="foot"><span class="bar"><i style="width:' + pct + '%"></i></span>' + done + ' / ' + list.length + '</span></button>';
       }).join('') + '</div></main>';
     bindActs($app, {});
   }
@@ -239,20 +253,22 @@
     const done = list.filter((s) => prog[s.id]).length;
     const next = list.find((s) => !prog[s.id]) || list[0];
     const back = stu.level ? '#/' : '#/s/' + sid;
-    $app.innerHTML = topbar({ back, backIcon: stu.level ? '🏠' : '⬅️', backLabel: stu.level ? '처음 화면' : '수준 고르기', title: '수준 ' + n + ' · ' + L.name, stu }) +
-      '<main class="wrap"><div class="list-head">' +
-      (next ? '<button class="btn primary big" data-act="write" data-id="' + esc(next.id) + '"><span class="em">▶</span> ' + (done ? '이어서 쓰기' : '시작하기') + '</button>' : '') +
+    const pct = list.length ? Math.round(done / list.length * 100) : 0;
+    $app.innerHTML = topbar({ back, backIcon: stu.level ? 'house' : 'chevron-left', backLabel: stu.level ? '처음 화면' : '수준 고르기', title: '수준 ' + n + ' · ' + L.name, stu }) +
+      '<main class="wrap" style="' + lvStyle(L) + '"><div class="list-head">' +
+      (next ? '<button class="btn primary lg" data-act="write" data-id="' + esc(next.id) + '">' + ic('play') + (done ? '이어서 쓰기' : '시작하기') + '</button>' : '') +
+      '<div class="list-prog"><span class="bar"><i style="width:' + pct + '%"></i></span>' + done + ' / ' + list.length + ' 썼어요</div>' +
       '<span class="grow"></span>' +
-      '<div class="lv-chips" role="group" aria-label="수준 바꾸기">' +
-      [1, 2, 3, 4].map((k) => '<button class="lv-chip' + (k === n ? ' on' : '') + '" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + k + '" aria-label="수준 ' + k + '">' + k + '</button>').join('') +
-      '</div><span class="hint">' + done + ' / ' + list.length + ' 썼어요</span></div>' +
+      '<div class="segmented" role="group" aria-label="수준 바꾸기">' +
+      [1, 2, 3, 4].map((k) => '<button class="' + (k === n ? 'on' : '') + '" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + k + '" aria-label="수준 ' + k + '"' + (k === n ? ' aria-current="true"' : '') + '>' + k + '</button>').join('') +
+      '</div></div>' +
       '<div class="sent-grid">' +
       list.map((s, i) => {
         const p = prog[s.id];
         return '<button class="sent-card' + (p ? ' done' : '') + '" data-act="write" data-id="' + esc(s.id) + '">' +
-          '<span class="no">' + (i + 1) + '</span><span class="em" aria-hidden="true">' + esc(s.emoji) + '</span>' +
+          '<span class="no">' + (i + 1) + '</span><span class="pbox" aria-hidden="true">' + pic(s.emoji) + '</span>' +
           '<span><span class="tx">' + esc(firstLine(s.text)) + '</span>' + (s.source ? '<span class="src">' + esc(s.source) + '</span>' : '') + '</span>' +
-          (p ? '<span class="done-mark" aria-label="다 씀">' + esc(p.sticker || '⭐') + '</span>' : '') + '</button>';
+          (p ? '<span class="done-mark" role="img" aria-label="다 씀">' + pic(p.sticker || '⭐') + '</span>' : '') + '</button>';
       }).join('') + '</div>' +
       (list.length ? '' : '<p class="hint">이 수준에 보이는 문장이 없어요.</p>') + '</main>';
     bindActs($app, { write: (b) => go('#/s/' + sid + '/w/' + b.dataset.id) });
@@ -272,51 +288,57 @@
     document.body.classList.add('writing');
     const canListen = Sound.canSpeak && st.tts;
 
-    $app.innerHTML = '<div class="write">' +
+    const L = level(s.level);
+    $app.innerHTML = '<div class="write" style="' + lvStyle(L) + '">' +
       '<div class="write-top">' +
-      '<button class="icon-btn" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + s.level + '" aria-label="문장 목록으로">⬅️</button>' +
-      '<div class="model"><span class="em" aria-hidden="true">' + esc(s.emoji) + '</span><div style="min-width:0"><div class="tx">' + esc(oneLine(s.text)) + '</div>' +
+      '<button class="icon-btn" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + s.level + '" aria-label="문장 목록으로">' + ic('chevron-left') + '</button>' +
+      '<div class="model"><span class="pbox" aria-hidden="true">' + pic(s.emoji) + '</span><div style="min-width:0"><div class="tx">' + esc(oneLine(s.text)) + '</div>' +
       (s.source ? '<div class="src">' + esc(s.source) + '</div>' : '') + '</div></div>' +
-      (canListen ? '<button class="icon-btn listen" data-act="listen" aria-label="소리로 듣기">🔊</button>' : '') +
+      (canListen ? '<button class="listen" data-act="listen" aria-label="소리로 듣기">' + ic('volume-2') + '<span>듣기</span></button>' : '') +
       (idx >= 0 ? '<span class="count">' + (idx + 1) + ' / ' + list.length + '</span>' : '') +
       '</div>' +
       '<div class="stage" id="stage"><div class="page-dots" id="dots"></div></div>' +
       '<div class="write-tools">' +
-      '<button class="tool" data-act="undo" aria-label="한 획 지우기"><span class="em">↩️</span><span class="lbl">지우기</span></button>' +
-      '<button class="tool" data-act="clear" aria-label="이 쪽 다 지우기"><span class="em">🧽</span><span class="lbl">다 지우기</span></button>' +
-      '<span class="sep"></span>' +
-      COLORS.map((c, i) => '<button class="swatch' + (i === 0 ? ' on' : '') + '" style="background:' + c.v + '" data-act="color" data-c="' + c.v + '" aria-label="' + c.n + ' 펜"></button>').join('') +
-      '<span class="sep"></span>' +
-      '<button class="tool" data-act="mode" id="modeBtn"></button>' +
+      '<div class="tool-group">' +
+      '<button class="tool" data-act="undo" aria-label="한 획 지우기">' + ic('undo-2') + '<span class="lbl">지우기</span></button>' +
+      '<button class="tool" data-act="clear" aria-label="이 줄 다 지우기">' + ic('eraser') + '<span class="lbl">다 지우기</span></button></div>' +
+      '<div class="swatches" role="group" aria-label="펜 색">' +
+      COLORS.map((c, i) => '<button class="swatch' + (i === 0 ? ' on' : '') + '" style="--c:' + c.v + '" data-act="color" data-c="' + c.v + '" aria-label="' + c.n + ' 펜" aria-pressed="' + (i === 0) + '"></button>').join('') +
+      '</div>' +
+      '<div class="segmented mode" role="group" aria-label="쓰기 방식">' +
+      '<button data-act="setmode" data-m="trace">' + ic('pen-line') + '<span class="lbl">따라 쓰기</span></button>' +
+      '<button data-act="setmode" data-m="copy">' + ic('eye') + '<span class="lbl">보고 쓰기</span></button></div>' +
       '<span class="grow"></span>' +
-      '<div class="nav-group"><button class="tool hidden" data-act="prev" id="prevBtn" aria-label="앞 쪽"><span class="em">◀</span><span class="lbl">앞</span></button>' +
-      '<button class="btn ok big" data-act="next" id="nextBtn"></button></div>' +
+      '<div class="nav-group"><button class="tool hidden" data-act="prev" id="prevBtn" aria-label="앞 줄">' + ic('arrow-left') + '<span class="lbl">앞 줄</span></button>' +
+      '<button class="btn primary xl" data-act="next" id="nextBtn"></button></div>' +
       '</div></div>';
 
     const stage = document.getElementById('stage');
     const dots = document.getElementById('dots');
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
-    const modeBtn = document.getElementById('modeBtn');
     let status = { page: 0, pages: 1 };
 
     function paintMode() {
-      modeBtn.classList.toggle('on', mode === 'copy');
-      modeBtn.innerHTML = '<span class="em">' + (mode === 'copy' ? '👀' : '✍️') + '</span><span class="lbl">' + MODE_NAME[mode] + '</span>';
-      modeBtn.setAttribute('aria-label', '지금은 ' + MODE_NAME[mode] + '. 눌러서 바꾸기');
+      $app.querySelectorAll('[data-act="setmode"]').forEach((b) => {
+        const on = b.dataset.m === mode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
     }
     function onChange(stt) {
       status = stt;
       dots.innerHTML = stt.pages > 1 ? Array.from({ length: stt.pages }, (_, i) => '<i' + (i === stt.page ? ' class="on"' : '') + '></i>').join('') : '';
       prevBtn.classList.toggle('hidden', stt.page === 0);
-      nextBtn.innerHTML = stt.page < stt.pages - 1 ? '다음 줄 <span class="em">▶</span>' : '<span class="em">✔</span> 다 썼어요';
+      nextBtn.innerHTML = stt.page < stt.pages - 1 ? '다음 줄' + ic('arrow-right') : ic('check') + '다 썼어요';
     }
     paintMode();
     const pad = new TracePad(stage, { text: s.text, level: s.level, mode, tone: st.guideTone, penWidth: st.penWidth, onChange });
 
     function nudge(msg) {
       const old = stage.querySelector('.nudge'); if (old) old.remove();
-      const n = document.createElement('div'); n.className = 'nudge'; n.setAttribute('role', 'status'); n.textContent = msg;
+      const n = document.createElement('div'); n.className = 'nudge'; n.setAttribute('role', 'status');
+      n.innerHTML = ic('pen-line') + '<span>' + esc(msg) + '</span>';
       stage.appendChild(n);
       clearTimeout(nudgeT); nudgeT = setTimeout(() => n.remove(), 2200);
       Sound.speak(msg);
@@ -344,12 +366,12 @@
       overlay.className = 'overlay';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
-      overlay.innerHTML = '<div class="cheer"><div class="sticker" aria-hidden="true">' + esc(sticker) + '</div>' +
+      overlay.innerHTML = '<div class="cheer"><div class="cheer-pic" aria-hidden="true">' + pic(sticker) + '</div>' +
         '<h2>' + esc(who + praise) + '</h2>' +
-        '<p>스티커를 받았어요. 모두 ⭐ ' + Store.stickerCount(sid) + '개!</p><div class="row">' +
-        (nextSentence ? '<button class="btn ok big" data-c="next">다음 문장 ▶</button>' : '<button class="btn ok big" data-c="list">✔ 이 수준을 다 썼어요</button>') +
-        '<button class="btn soft" data-c="again">🔁 한 번 더</button>' +
-        '<button class="btn soft" data-c="list">📋 목록</button></div></div>';
+        '<p class="got">' + pic('⭐') + '<span>스티커를 받았어요 · 모두 ' + Store.stickerCount(sid) + '개</span></p><div class="row">' +
+        (nextSentence ? '<button class="btn primary xl" data-c="next">다음 문장' + ic('arrow-right') + '</button>' : '<button class="btn primary xl" data-c="list">' + ic('check') + '이 수준을 다 썼어요</button>') +
+        '<button class="btn soft lg" data-c="again">' + ic('rotate-ccw') + '한 번 더</button>' +
+        '<button class="btn soft lg" data-c="list">' + ic('layout-grid') + '목록</button></div></div>';
       document.body.appendChild(overlay);
       overlay.addEventListener('click', (e) => {
         const b = e.target.closest('[data-c]'); if (!b) return;
@@ -360,10 +382,13 @@
       });
       const fb = overlay.querySelector('.btn'); if (fb) fb.focus();
       if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const hues = ['#3e63dd', '#f2b526', '#23905d', '#e5484d', '#8e6ae0', '#12a594', '#ff8a4c'];
         confetti = document.createElement('div');
         confetti.className = 'confetti';
-        confetti.innerHTML = Array.from({ length: 18 }, () => '<span style="left:' + Math.round(Math.random() * 96) + '%;animation-duration:' +
-          (2.2 + Math.random() * 1.6).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.6).toFixed(2) + 's">' + pick(PILSA.STICKERS) + '</span>').join('');
+        confetti.setAttribute('aria-hidden', 'true');
+        confetti.innerHTML = Array.from({ length: 46 }, () => '<i class="' + (Math.random() < 0.35 ? 'c' : '') + '" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + pick(hues) +
+          ';--dx:' + Math.round(Math.random() * 160 - 80) + 'px;--rot:' + Math.round(360 + Math.random() * 540) + 'deg;animation-duration:' +
+          (2.4 + Math.random() * 1.8).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's"></i>').join('');
         document.body.appendChild(confetti);
         setTimeout(() => { if (confetti) { confetti.remove(); confetti = null; } }, 4800);
       }
@@ -381,12 +406,16 @@
       clear: () => pad.clearPage(),
       color: (b) => {
         pad.setColor(b.dataset.c);
-        $app.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x === b));
+        $app.querySelectorAll('.swatch').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       },
-      mode: () => { mode = mode === 'copy' ? 'trace' : 'copy'; paintMode(); pad.setMode(mode); },
+      setmode: (b) => {
+        if (b.dataset.m === mode) return;
+        mode = b.dataset.m === 'copy' ? 'copy' : 'trace';
+        paintMode(); pad.setMode(mode);
+      },
       prev: () => pad.setPage(status.page - 1),
       next: () => {
-        if (!pad.hasInk(status.page)) { nudge('먼저 글씨를 따라 써 보세요 ✏️'); return; }
+        if (!pad.hasInk(status.page)) { nudge(mode === 'copy' ? '먼저 빈칸에 글씨를 써 보세요' : '먼저 글씨를 따라 써 보세요'); return; }
         if (status.page < status.pages - 1) { pad.setPage(status.page + 1); Sound.tick(); return; }
         finish();
       }
@@ -403,39 +432,41 @@
     if (!stu) return go('#/');
     const back = stu.level ? '#/s/' + sid + '/l/' + stu.level : '#/s/' + sid;
     $app.innerHTML = topbar({ back, title: '내 스티커', stu }) +
-      '<main class="wrap"><section class="panel" style="margin-top:24px"><h2 id="stTitle">스티커를 모아요</h2><div class="sticker-board" id="board"></div></section></main>';
+      '<main class="wrap"><div class="page-head"><h2 id="stTitle">스티커를 모아요</h2><p id="stSub">따라 쓰기를 끝낼 때마다 스티커가 하나씩 생겨요.</p></div>' +
+      '<section class="panel"><div class="sticker-board" id="board"></div></section></main>';
     bindActs($app, {});
     Store.listRecords(sid).then((rows) => {
       const board = document.getElementById('board');
       if (!board) return;
       const n = rows.length;
-      document.getElementById('stTitle').textContent = n ? '⭐ ' + n + '개 모았어요!' : '아직 스티커가 없어요. 따라 쓰면 스티커가 생겨요!';
+      document.getElementById('stTitle').textContent = n ? '스티커 ' + n + '개를 모았어요' : '아직 스티커가 없어요';
+      if (n) document.getElementById('stSub').textContent = '정말 잘하고 있어요. 다음 스티커도 모아 볼까요?';
       const total = Math.max(20, Math.ceil((n + 1) / 10) * 10);
-      let html = rows.map((r) => '<div class="st" title="' + esc(dayLabel(r.createdAt)) + '">' + esc(r.sticker || '⭐') + '</div>').join('');
-      for (let i = n; i < total; i++) html += '<div class="st empty" aria-hidden="true">○</div>';
+      let html = rows.map((r) => '<div class="st" title="' + esc(dayLabel(r.createdAt)) + '">' + pic(r.sticker || '⭐') + '</div>').join('');
+      for (let i = n; i < total; i++) html += '<div class="st empty" aria-hidden="true"></div>';
       board.innerHTML = html;
     });
   }
 
   /* ---------- 선생님 ---------- */
   const T_NAV = [
-    ['students', '👩‍🎓', '학생'], ['sentences', '📝', '문장'], ['records', '📊', '학습 기록'],
-    ['print', '🖨️', '학습지 만들기'], ['settings', '⚙️', '설정'], ['help', '❓', '사용 안내']
+    ['students', 'users', '학생'], ['sentences', 'book-open-text', '문장'], ['records', 'chart-column', '학습 기록'],
+    ['print', 'printer', '학습지 만들기'], ['settings', 'settings', '설정'], ['help', 'circle-help', '사용 안내']
   ];
 
   function teacher(tab) {
     tab = tab || 'students';
     if (Store.settings.pin && !teacherUnlocked) {
-      $app.innerHTML = hero(false) + '<main class="wrap"><section class="panel home-panel"><h2>선생님 화면</h2><p class="hint">비밀번호를 눌러 주세요.</p></section></main>';
+      $app.innerHTML = hero(false) + '<main class="wrap"><div class="page-head"><h2>선생님 화면</h2><p>비밀번호를 눌러 주세요.</p></div></main>';
       pinGate();
       return;
     }
     const fns = { students: tStudents, sentences: tSentences, records: tRecords, print: tPrint, settings: tSettings, help: tHelp };
     if (!fns[tab]) return go('#/t');
     $app.innerHTML = '<div class="t-layout"><nav class="t-nav" aria-label="선생님 메뉴">' +
-      '<div class="brand">또박또박<small>선생님 화면</small></div>' +
-      T_NAV.map(([k, em, nm]) => '<a href="#/t/' + k + '" class="' + (k === tab ? 'on' : '') + '"><span aria-hidden="true">' + em + '</span>' + nm + '</a>').join('') +
-      '<span class="spacer"></span><a href="#/"><span aria-hidden="true">🏠</span>학생 화면으로</a></nav>' +
+      '<div class="brand"><span class="logo sm" aria-hidden="true">또</span><span><b>또박또박</b><small>선생님 화면</small></span></div>' +
+      T_NAV.map(([k, icon, nm]) => '<a href="#/t/' + k + '" class="' + (k === tab ? 'on' : '') + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + ic(icon) + nm + '</a>').join('') +
+      '<span class="spacer"></span><a href="#/">' + ic('arrow-left') + '학생 화면으로</a></nav>' +
       '<main class="t-main" id="tmain"></main></div>';
     const el = document.getElementById('tmain');
     return fns[tab](el);
@@ -445,7 +476,7 @@
     let val = '';
     const m = openModal('<h3>' + esc(title) + '</h3><div class="pin-dots" aria-live="polite">' + '<i></i>'.repeat(4) + '</div>' +
       '<div class="pinpad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => '<button data-d="' + d + '">' + d + '</button>').join('') +
-      '<button data-d="x" aria-label="취소">✕</button><button data-d="0">0</button><button data-d="b" aria-label="하나 지우기">⌫</button></div>');
+      '<button data-d="x" aria-label="취소">' + ic('x') + '</button><button data-d="0">0</button><button data-d="b" aria-label="하나 지우기">' + ic('delete') + '</button></div>', 'pin');
     const dots = m.el.querySelectorAll('.pin-dots i');
     const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
     m.el.addEventListener('click', (e) => {
@@ -479,9 +510,9 @@
   function tStudents(el) {
     const list = Store.state.students;
     el.innerHTML = '<h2>학생</h2><p class="lead">학생마다 별명, 그림, 수준, 쓰기 방식을 정해요. 실명 대신 별명을 쓰면 개인정보 걱정을 줄일 수 있어요.</p>' +
-      '<div class="toolbar"><button class="btn primary" data-act="add">＋ 학생 추가</button></div>' +
+      '<div class="toolbar"><button class="btn primary" data-act="add">' + ic('plus') + '학생 추가</button></div>' +
       '<div class="box">' + (list.length ? list.map((s) =>
-        '<div class="trow"><span class="em" aria-hidden="true">' + esc(s.avatar) + '</span><div class="main"><b>' + esc(s.name) + '</b>' +
+        '<div class="trow">' + avatarHTML(s.avatar) + '<div class="main"><b>' + esc(s.name) + '</b>' +
         '<small>수준 ' + s.level + ' ' + esc(level(s.level).name) + ' · ' + MODE_NAME[s.mode || 'trace'] + ' · 스티커 ' + Store.stickerCount(s.id) + '개</small></div>' +
         '<div class="acts"><button class="btn small soft" data-act="edit" data-id="' + esc(s.id) + '">수정</button>' +
         '<button class="btn small warn" data-act="del" data-id="' + esc(s.id) + '">삭제</button></div></div>').join('')
@@ -513,9 +544,9 @@
     const m = openModal('<h3>' + (isNew ? '학생 추가' : '학생 수정') + '</h3><form id="sf">' +
       '<label class="field"><span>별명</span><input type="text" name="name" maxlength="12" value="' + esc(v.name) + '" placeholder="예: 하늘, 별님" required autocomplete="off"></label>' +
       '<div class="field"><span>그림</span><div class="seg av-pick">' + PILSA.AVATARS.map((a) =>
-        '<label><input type="radio" name="avatar" value="' + a + '"' + (a === v.avatar ? ' checked' : '') + '><span>' + a + '</span></label>').join('') + '</div></div>' +
+        '<label><input type="radio" name="avatar" value="' + a + '"' + (a === v.avatar ? ' checked' : '') + '><span>' + pic(a) + '</span></label>').join('') + '</div></div>' +
       '<div class="field"><span>수준</span>' + seg('level', PILSA.LEVELS.map((L) => [L.n, L.n + ' ' + L.name]), v.level) + '</div>' +
-      '<div class="field"><span>쓰기 방식</span>' + seg('mode', [['trace', '✍️ 따라 쓰기 (연한 글씨 위에)'], ['copy', '👀 보고 쓰기 (빈칸에)']], v.mode || 'trace') + '</div>' +
+      '<div class="field"><span>쓰기 방식</span>' + seg('mode', [['trace', ic('pen-line') + '따라 쓰기 (연한 글씨 위에)'], ['copy', ic('eye') + '보고 쓰기 (빈칸에)']], v.mode || 'trace') + '</div>' +
       '<div class="row"><button type="button" class="btn soft" data-x="1">취소</button><button class="btn primary">저장</button></div></form>', 'wide');
     const f = m.el.querySelector('#sf');
     m.el.querySelector('[data-x]').onclick = () => m.close();
@@ -537,12 +568,12 @@
     const list = Store.sentencesOf(lvN, true);
     const hidden = Store.state.hidden;
     el.innerHTML = '<h2>문장</h2><p class="lead">기본 문장은 숨기거나 다시 보이게 할 수 있고, 우리 반 문장을 새로 넣을 수 있어요. 시처럼 줄을 나누려면 엔터로 줄을 바꿔 주세요.</p>' +
-      '<div class="toolbar"><div class="lv-chips">' + PILSA.LEVELS.map((L) =>
-        '<button class="lv-chip' + (L.n === lvN ? ' on' : '') + '" data-act="lv" data-n="' + L.n + '">' + L.n + ' ' + L.name + '</button>').join('') +
-      '</div><span class="grow"></span><button class="btn primary" data-act="add">＋ 문장 추가</button></div>' +
-      '<div class="box">' + (list.length ? list.map((s) => {
+      '<div class="toolbar"><div class="segmented">' + PILSA.LEVELS.map((L) =>
+        '<button class="' + (L.n === lvN ? 'on' : '') + '" data-act="lv" data-n="' + L.n + '">' + L.n + ' ' + L.name + '</button>').join('') +
+      '</div><span class="grow"></span><button class="btn primary" data-act="add">' + ic('plus') + '문장 추가</button></div>' +
+      '<div class="box" style="' + lvStyle(level(lvN)) + '">' + (list.length ? list.map((s) => {
         const off = hidden.indexOf(s.id) >= 0;
-        return '<div class="trow' + (off ? ' off' : '') + '"><span class="em" aria-hidden="true">' + esc(s.emoji) + '</span><div class="main"><b>' + esc(oneLine(s.text)) + '</b>' +
+        return '<div class="trow' + (off ? ' off' : '') + '"><span class="pbox" aria-hidden="true">' + pic(s.emoji) + '</span><div class="main"><b>' + esc(oneLine(s.text)) + '</b>' +
           '<small>' + (s.builtin ? '<span class="tag">기본</span>' : '<span class="tag custom">우리 반</span>') + ' ' + esc(s.source || '') + (off ? ' · 숨김' : '') + '</small></div>' +
           '<div class="acts"><button class="btn small soft" data-act="try" data-id="' + esc(s.id) + '">써 보기</button>' +
           (s.builtin ? '<button class="btn small soft" data-act="toggle" data-id="' + esc(s.id) + '">' + (off ? '보이기' : '숨기기') + '</button>'
@@ -573,8 +604,8 @@
     const m = openModal('<h3>' + (isNew ? '문장 추가' : '문장 수정') + '</h3><form id="ef">' +
       '<div class="field"><span>수준</span>' + seg('level', PILSA.LEVELS.map((L) => [L.n, L.n + ' ' + L.name]), v.level) + '</div>' +
       '<label class="field"><span>문장</span><textarea name="text" maxlength="160" required placeholder="예: 오늘도 즐겁게 공부해요.">' + esc(v.text) + '</textarea></label>' +
-      '<div class="field"><span>그림</span><input type="text" name="emoji" maxlength="8" value="' + esc(v.emoji) + '" style="max-width:120px;font-size:28px;text-align:center">' +
-      '<div class="seg av-pick" style="margin-top:6px">' + PILSA.EMOJI_PICKS.map((e) => '<label><input type="radio" name="ep" value="' + e + '"><span>' + e + '</span></label>').join('') + '</div></div>' +
+      '<div class="field"><span>그림 (아래에서 고르거나 이모지를 직접 넣어요)</span><input type="text" name="emoji" maxlength="8" value="' + esc(v.emoji) + '" style="max-width:120px;font-size:28px;text-align:center">' +
+      '<div class="seg av-pick" style="margin-top:6px">' + PILSA.EMOJI_PICKS.map((e) => '<label><input type="radio" name="ep" value="' + e + '"' + (e === v.emoji ? ' checked' : '') + '><span>' + pic(e) + '</span></label>').join('') + '</div></div>' +
       '<label class="field"><span>출처 (없으면 비워 두세요)</span><input type="text" name="source" maxlength="40" value="' + esc(v.source || '') + '" autocomplete="off"></label>' +
       '<div class="row"><button type="button" class="btn soft" data-x="1">취소</button><button class="btn primary">저장</button></div></form>', 'wide');
     const f = m.el.querySelector('#ef');
@@ -598,10 +629,10 @@
     const studs = Store.state.students;
     const who = (id) => id === 'guest' ? '손님' : ((student(id) || {}).name || '지운 학생');
     el.innerHTML = '<h2>학습 기록</h2><p class="lead">학생이 "다 썼어요"를 누를 때마다 쓴 글씨가 그림으로 저장돼요. 기록은 이 기기 안에만 있어요.</p>' +
-      '<div class="toolbar"><div class="lv-chips">' +
-      [['all', '전체']].concat(studs.map((s) => [s.id, s.avatar + ' ' + s.name])).concat([['guest', '✏️ 손님']]).map(([id, nm]) =>
-        '<button class="lv-chip' + (id === sel ? ' on' : '') + '" data-act="who" data-id="' + esc(id) + '">' + esc(nm) + '</button>').join('') +
-      '</div><span class="grow"></span><button class="btn small soft" data-act="csv">📄 표로 저장(CSV)</button><button class="btn small primary" data-act="print">🖨️ 기록 인쇄</button></div>' +
+      '<div class="toolbar"><div class="chips">' +
+      [['all', '', '전체']].concat(studs.map((s) => [s.id, s.avatar, s.name])).concat([['guest', '✏️', '손님']]).map(([id, av, nm]) =>
+        '<button class="chip' + (id === sel ? ' on' : '') + '" data-act="who" data-id="' + esc(id) + '">' + (av ? pic(av) : '') + esc(nm) + '</button>').join('') +
+      '</div><span class="grow"></span><button class="btn small soft" data-act="csv">' + ic('file-spreadsheet') + '표로 저장(CSV)</button><button class="btn small primary" data-act="print">' + ic('printer') + '기록 인쇄</button></div>' +
       '<div id="recBody"><p class="hint">불러오는 중…</p></div>';
     let rows = [];
     bindActs(el, {
@@ -611,8 +642,8 @@
         const r = rows.find((x) => x.id === b.dataset.id); if (!r) return;
         const m = openModal('<h3>' + esc(oneLine(r.text)) + '</h3><p>' + esc(who(r.studentId)) + ' · ' + fullLabel(r.createdAt) + ' · 수준 ' + r.level + ' · ' + MODE_NAME[r.mode] +
           (r.seconds ? ' · ' + Math.max(1, Math.round(r.seconds / 60)) + '분' : '') + '</p>' +
-          (r.image ? '<img alt="쓴 글씨" src="' + esc(r.image) + '" style="width:100%;border:2px solid var(--line);border-radius:14px">' : '') +
-          '<div class="row"><button class="btn warn" data-r="del">기록 지우기</button><button class="btn primary" data-r="x">닫기</button></div>', 'wide');
+          (r.image ? '<img alt="쓴 글씨" src="' + esc(r.image) + '" style="width:100%;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);border:1px solid var(--line)">' : '') +
+          '<div class="row"><button class="btn warn" data-r="del">' + ic('trash-2') + '기록 지우기</button><button class="btn primary" data-r="x">닫기</button></div>', 'wide');
         m.el.addEventListener('click', (e) => {
           const b2 = e.target.closest('[data-r]'); if (!b2) return;
           if (b2.dataset.r === 'x') return m.close();
@@ -700,7 +731,7 @@
       ctl.innerHTML =
         '<div class="field"><span>수준</span>' + seg('w-level', PILSA.LEVELS.map((L) => [L.n, L.n + ' ' + L.name]), o.level) + '</div>' +
         '<div class="field"><span>문장 고르기 (' + ids.length + '개)</span><div class="toolbar" style="margin:0"><button type="button" class="btn small soft" data-act="all">모두 고르기</button><button type="button" class="btn small soft" data-act="none">모두 빼기</button></div>' +
-        '<div class="check-list">' + list.map((s) => '<label><input type="checkbox" name="w-s" value="' + esc(s.id) + '"' + (ids.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(s.emoji) + ' ' + esc(oneLine(s.text)) + '</span></label>').join('') + '</div></div>' +
+        '<div class="check-list">' + list.map((s) => '<label><input type="checkbox" name="w-s" value="' + esc(s.id) + '"' + (ids.indexOf(s.id) >= 0 ? ' checked' : '') + '>' + pic(s.emoji) + '<span>' + esc(oneLine(s.text)) + '</span></label>').join('') + '</div></div>' +
         '<div class="field"><span>따라 쓰기 줄 (연한 글씨)</span>' + seg('w-trace', [[0, '없음'], [1, '1번'], [2, '2번'], [3, '3번']], o.trace) + '</div>' +
         '<div class="field"><span>보고 쓰기 줄 (빈칸)</span>' + seg('w-copy', [[0, '없음'], [1, '1번'], [2, '2번']], o.copy) + '</div>' +
         '<div class="field"><span>칸 크기</span>' + seg('w-size', [['l', '크게'], ['m', '보통'], ['s', '작게']], o.size || sizeFor(o.level)) + '</div>' +
@@ -708,7 +739,7 @@
         '<div class="field"><span>넣을 것</span><div class="seg">' +
         '<label><input type="checkbox" name="w-emoji"' + (o.emoji ? ' checked' : '') + '><span>그림</span></label>' +
         '<label><input type="checkbox" name="w-name"' + (o.name ? ' checked' : '') + '><span>이름·날짜 칸</span></label></div></div>' +
-        '<button type="button" class="btn primary big" style="width:100%" data-act="print">🖨️ 인쇄하기</button>' +
+        '<button type="button" class="btn primary lg" style="width:100%" data-act="print">' + ic('printer') + '인쇄하기</button>' +
         '<p class="hint" style="margin-top:12px">인쇄 창에서 용지는 A4, 배율은 기본값(100%)으로 두세요. 대상(프린터)에서 "PDF로 저장"을 고르면 파일로 저장돼요.</p>';
     }
     function paintPrev() {
@@ -756,10 +787,10 @@
   function tSettings(el) {
     const st = Store.settings;
     el.innerHTML = '<h2>설정</h2><p class="lead">바꾸면 바로 저장돼요. 이 설정은 이 기기에만 적용돼요.</p>' +
-      '<div class="box"><h3 style="margin-top:0">학교 유형</h3>' + seg('schoolType', [['school', '🏫 특수학교 (수준 1~2 추천)'], ['class', '📚 특수학급 (수준 2~4 추천)']], st.schoolType) + '</div>' +
+      '<div class="box"><h3 style="margin-top:0">학교 유형</h3>' + seg('schoolType', [['school', pic('🏫') + '특수학교 (수준 1~2 추천)'], ['class', pic('📚') + '특수학급 (수준 2~4 추천)']], st.schoolType) + '</div>' +
       '<div class="box"><h3 style="margin-top:0">소리</h3><div class="seg" style="margin-bottom:14px">' +
-      '<label><input type="checkbox" name="tts"' + (st.tts ? ' checked' : '') + '><span>🔊 문장 읽어 주기</span></label>' +
-      '<label><input type="checkbox" name="sfx"' + (st.sfx ? ' checked' : '') + '><span>🎵 칭찬 효과음</span></label></div>' +
+      '<label><input type="checkbox" name="tts"' + (st.tts ? ' checked' : '') + '><span>' + ic('volume-2') + '문장 읽어 주기</span></label>' +
+      '<label><input type="checkbox" name="sfx"' + (st.sfx ? ' checked' : '') + '><span>' + ic('sparkles') + '칭찬 효과음</span></label></div>' +
       '<label class="field"><span>읽어 주는 빠르기: <b id="rateV">' + st.ttsRate.toFixed(2) + '</b></span><input type="range" name="ttsRate" min="0.6" max="1.2" step="0.05" value="' + st.ttsRate + '"></label>' +
       '<button class="btn small soft" data-act="hear">들어 보기</button> <span class="hint" id="voiceInfo"></span></div>' +
       '<div class="box"><h3 style="margin-top:0">따라 쓰기 화면</h3>' +
@@ -769,7 +800,7 @@
       (st.pin ? '<button class="btn small soft" data-act="pin">비밀번호 바꾸기</button> <button class="btn small warn" data-act="nopin">비밀번호 없애기</button>' : '<button class="btn small primary" data-act="pin">비밀번호 만들기</button>') + '</div>' +
       '<div class="box"><h3 style="margin-top:0">백업과 옮기기</h3><p class="hint">학생, 문장, 기록을 파일 하나로 저장해요. 다른 태블릿에서 "백업 불러오기"를 하면 그대로 옮겨져요.</p>' +
       '<div class="seg" style="margin-bottom:12px"><label><input type="checkbox" name="withImg" checked><span>쓴 글씨 그림도 넣기</span></label></div>' +
-      '<button class="btn small primary" data-act="backup">💾 백업 파일 저장</button> <label class="btn small soft" style="cursor:pointer">📂 백업 불러오기<input type="file" accept=".json,application/json" name="restore" class="sr"></label>' +
+      '<button class="btn small primary" data-act="backup">' + ic('download') + '백업 파일 저장</button> <label class="btn small soft" style="cursor:pointer">' + ic('upload') + '백업 불러오기<input type="file" accept=".json,application/json" name="restore" class="sr"></label>' +
       '<p class="hint" id="usage" style="margin-top:12px"></p></div>' +
       '<div class="box"><h3 style="margin-top:0">지우기</h3><button class="btn small warn" data-act="wipeRec">모든 학습 기록 지우기</button> <button class="btn small warn" data-act="reset">처음 상태로 되돌리기</button></div>';
 
@@ -851,7 +882,7 @@
       '<li>"시작하기"나 "이어서 쓰기"를 누르면 문장을 소리로 읽어 주고, 연한 글씨가 나와요.</li>' +
       '<li>손가락이나 펜으로 따라 쓰고 "다 썼어요"를 누르면 칭찬 스티커를 받아요.</li>' +
       '<li>잘못 쓰면 "지우기"(한 획)나 "다 지우기"를 눌러요. 펜을 쓰는 동안에는 손바닥이 닿아도 그려지지 않아요.</li>' +
-      '<li>"따라 쓰기" 단추를 누르면 연한 글씨 없이 보고 쓰는 방식으로 바뀌어요.</li></ol></div>' +
+      '<li>아래쪽의 "보고 쓰기"를 누르면 연한 글씨 없이 빈칸에 보고 써요. "따라 쓰기"를 누르면 다시 연한 글씨가 나와요.</li></ol></div>' +
       '<div class="box"><h3 style="margin-top:0">3. 학습지 인쇄</h3><ol>' +
       '<li>선생님 화면의 "학습지 만들기"에서 수준과 문장을 골라요.</li>' +
       '<li>따라 쓰기 줄(연한 글씨)과 보고 쓰기 줄(빈칸) 수, 칸 크기를 정해요.</li>' +
@@ -863,10 +894,21 @@
       '<li>브라우저의 방문 기록이나 웹사이트 데이터를 지우면 기록도 함께 지워져요.</li></ul></div>' +
       '<div class="box"><h3 style="margin-top:0">5. 문장과 글꼴</h3><ul>' +
       '<li>기본 문장 100개는 새로 쓴 문장, 속담, 저작권 보호기간이 끝난 시(김소월, 이육사, 윤동주, 정지용, 권태응)로 만들었어요.</li>' +
-      '<li>글꼴은 Pretendard(SIL 오픈 폰트 라이선스 1.1)를 이 웹사이트에 맞게 줄인 "Ttobak Sans"를 써요.</li></ul></div></div>';
+      '<li>글꼴은 Pretendard(SIL 오픈 폰트 라이선스 1.1)를 이 웹사이트에 맞게 줄인 "Ttobak Sans"를 써요.</li>' +
+      '<li>그림은 Microsoft Fluent Emoji(MIT 라이선스), 아이콘은 Lucide(ISC 라이선스)를 써요. 그래서 어느 기기에서나 같은 모양으로 보여요.</li></ul></div></div>';
   }
 
   /* ---------- 시작 ---------- */
+  /* 그림 파일을 못 불러오면(인터넷이 끊긴 채 처음 여는 그림 등) 기기의 이모지 글자로 바꿔 보여 줘요. */
+  document.addEventListener('error', (e) => {
+    const t = e.target;
+    if (!t || t.tagName !== 'IMG' || !t.classList.contains('pic') || !t.dataset.e) return;
+    const sp = document.createElement('span');
+    sp.className = t.className + ' pic-txt';
+    sp.setAttribute('aria-hidden', 'true');
+    sp.textContent = t.dataset.e;
+    t.replaceWith(sp);
+  }, true);
   window.addEventListener('hashchange', route);
   document.addEventListener('pointerdown', function unlockOnce() {
     Sound.unlock();

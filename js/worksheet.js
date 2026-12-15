@@ -26,7 +26,7 @@
 
   function modelHTML(item, o, cont) {
     return '<div class="ws-model">' +
-      (o.emoji ? '<span class="em">' + esc(item.emoji) + '</span>' : '') +
+      (o.emoji ? (window.UI ? UI.pic(item.emoji) : '<span class="pic pic-txt">' + esc(item.emoji) + '</span>') : '') +
       '<span>' + esc(item.text.replace(/\n/g, ' / ')) + '</span>' +
       (item.source ? '<span class="src">' + esc(item.source) + '</span>' : '') +
       (cont ? '<span class="src">(이어서)</span>' : '') +

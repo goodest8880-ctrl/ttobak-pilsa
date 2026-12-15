@@ -6,16 +6,16 @@
 window.PILSA = window.PILSA || {};
 
 PILSA.LEVELS = [
-  { n: 1, name: '낱말', desc: '한두 글자 낱말', icon: '🌱', color: '#ffd166', ink: '#6b4d00' },
-  { n: 2, name: '짧은 문장', desc: '두세 마디 문장', icon: '🌷', color: '#8ecdf2', ink: '#08425f' },
-  { n: 3, name: '좋은 문장', desc: '조금 긴 좋은 문장', icon: '🌳', color: '#9be0b8', ink: '#0f5132' },
-  { n: 4, name: '긴 글 · 시', desc: '속담, 시, 긴 문장', icon: '🌈', color: '#cdb6f0', ink: '#3d2370' }
+  { n: 1, name: '낱말', desc: '한두 글자 낱말', icon: '🌱', tint: '#fff3d6', deep: '#8a5a00' },
+  { n: 2, name: '짧은 문장', desc: '두세 마디 문장', icon: '🌷', tint: '#ffedf1', deep: '#b0234f' },
+  { n: 3, name: '좋은 문장', desc: '조금 긴 좋은 문장', icon: '🌳', tint: '#e6f5ec', deep: '#1c6e45' },
+  { n: 4, name: '긴 글 · 시', desc: '속담, 시, 긴 문장', icon: '🌈', tint: '#efecfd', deep: '#5640b2' }
 ];
 
 /* 학교 유형별로 먼저 보여 줄 수준 */
 PILSA.SCHOOL_TYPES = {
-  school: { name: '특수학교', levels: [1, 2], icon: '🏫' },
-  class: { name: '특수학급', levels: [2, 3, 4], icon: '🏠' }
+  school: { name: '특수학교', levels: [1, 2], icon: '🏫', tint: '#e6f0ff' },
+  class: { name: '특수학급', levels: [2, 3, 4], icon: '📚', tint: '#fff1dc' }
 };
 
 PILSA.BUILTIN = [
@@ -41,7 +41,7 @@ PILSA.BUILTIN = [
   ['b1-19', 1, '꽃', '🌸'],
   ['b1-20', 1, '엄마', '👩'],
   ['b1-21', 1, '아빠', '👨'],
-  ['b1-22', 1, '친구', '👫'],
+  ['b1-22', 1, '친구', '🫂'],
   ['b1-23', 1, '하늘', '🌤️'],
   ['b1-24', 1, '사랑', '❤️'],
   ['b1-25', 1, '학교', '🏫'],

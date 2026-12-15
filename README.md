@@ -24,6 +24,8 @@
 | `index.html` | 시작 화면 |
 | `css/app.css` | 화면 모양, A4 인쇄 모양 |
 | `js/data.js` | 기본 문장 100개, 수준, 스티커 |
+| `js/ui.js` | 선 아이콘과 그림 목록 |
+| `pics/` | 문장 그림, 학생 그림, 스티커 (SVG) |
 | `js/store.js` | 이 기기 안에 저장하기 (localStorage, IndexedDB) |
 | `js/sound.js` | 읽어 주기, 효과음 |
 | `js/trace.js` | 따라 쓰기 칸과 손글씨 입력 |
@@ -33,7 +35,8 @@
 
 빌드 과정 없이 파일 그대로 웹서버에 올리면 됩니다. 파일을 고친 뒤에는 `sw.js`의 `VERSION`을 올려 주세요.
 
-## 문장과 글꼴
+## 문장, 글꼴, 그림
 
 - 기본 문장은 새로 쓴 문장, 속담, 저작권 보호기간이 끝난 시(김소월, 이육사, 윤동주, 정지용, 권태응)로 만들었습니다.
 - 글꼴 `fonts/ttobak-sans.woff2`는 Pretendard(SIL Open Font License 1.1)를 이 웹사이트에 필요한 글자만 남기고 이름을 바꾼 것입니다. 라이선스는 `fonts/OFL.txt`에 있습니다.
+- 그림(`pics/`)은 Microsoft Fluent Emoji(MIT 라이선스)를 웹용으로 줄인 것이고, 아이콘은 Lucide(ISC 라이선스)입니다. 라이선스는 `licenses/` 폴더에 있습니다.
