@@ -6,6 +6,7 @@
   var CONTENT_W = 186;                               // 210 - 좌우 여백 24
   var BODY_H = 297 - 24 - 18 - 9;                    // 머리말, 꼬리말 뺀 높이
   var MODEL_H = 10, ROW_GAP = 2, BLOCK_GAP = 5;
+  var LOGO = '<img class="ws-logo" src="img/dodam-logo.png" alt="도담북스">';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -76,7 +77,7 @@
     var n = pages.length;
     return pages.map(function (p, idx) {
       return '<div class="sheet">' + headHTML(o) + p.join('') +
-        '<div class="ws-foot"><span>또박또박 따라 쓰기</span><span>' + (idx + 1) + ' / ' + n + '</span></div></div>';
+        '<div class="ws-foot">' + LOGO + '<span>또박또박 따라 쓰기 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
     });
   }
 
@@ -94,7 +95,7 @@
           return '<div class="port-item">' + (r.image ? '<img alt="" src="' + esc(r.image) + '">' : '<div style="height:62mm"></div>') +
             '<div><b>' + esc(r.text.replace(/\n/g, ' / ')) + '</b><br>' + esc(r.when) + ' · 수준 ' + esc(r.level) + ' · ' + esc(r.modeName) + '</div></div>';
         }).join('') + '</div>' +
-        '<div class="ws-foot"><span>또박또박 따라 쓰기 · 학습 기록</span><span>' + (idx + 1) + ' / ' + n + '</span></div></div>';
+        '<div class="ws-foot">' + LOGO + '<span>또박또박 따라 쓰기 · 학습 기록 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
     });
   }
 

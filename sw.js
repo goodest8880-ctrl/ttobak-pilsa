@@ -1,11 +1,12 @@
 /* 오프라인에서도 열리도록 화면 파일을 기기에 저장해 둡니다. 파일을 바꾸면 VERSION을 올리세요. */
-const VERSION = 'ttobak-v2';
+const VERSION = 'ttobak-v3';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
   './js/data.js', './js/ui.js', './js/store.js', './js/sound.js', './js/trace.js', './js/worksheet.js', './js/app.js',
   './fonts/ttobak-sans.woff2',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './img/dodam-logo.png'
 ];
 
 /* 그림 목록은 js/ui.js에 있어요. 그림은 하나씩 저장하고, 몇 개를 못 받아도 설치는 끝나요. */

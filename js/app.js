@@ -16,6 +16,9 @@
     return TINTS[h % TINTS.length];
   };
   const lvStyle = (L) => '--tint:' + L.tint + ';--deep:' + L.deep;
+  /* 도담북스 표시(첫 화면 아래, 선생님 메뉴, 학습지 꼬리말) */
+  const ORG_LOGO = '<img src="img/dodam-logo.png" width="640" height="291" alt="도담북스 · 학생 맞춤형 자기주도 독서교육 연구회" draggable="false">';
+  const orgFoot = () => '<footer class="site-foot">' + ORG_LOGO + '</footer>';
   const avatarHTML = (e) => '<span class="av" style="--tint:' + tintOf(e) + '" aria-hidden="true">' + pic(e) + '</span>';
   const MODE_NAME = { trace: '따라 쓰기', copy: '보고 쓰기' };
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -180,14 +183,14 @@
   function home() {
     if (!Store.settings.schoolType) return setup();
     const list = Store.state.students;
-    $app.innerHTML = hero(true) +
+    $app.innerHTML = '<div class="screen">' + hero(true) +
       '<main class="wrap"><div class="page-head"><h2>누가 쓸까요?</h2>' +
       '<p>' + (list.length ? '내 이름 카드를 눌러요.' : '선생님 화면에서 학생을 등록하면 여기에 이름 카드가 생겨요.') + '</p></div>' +
       '<div class="people">' +
       list.map((s) => '<button class="person" data-act="student" data-id="' + esc(s.id) + '">' + avatarHTML(s.avatar) + '<b>' + esc(s.name) + '</b>' +
         '<span class="meta">수준 ' + s.level + '<i class="dot"></i>' + pic('⭐') + Store.stickerCount(s.id) + '</span></button>').join('') +
       '<button class="person guest" data-act="nav" data-to="#/s/guest">' + avatarHTML('✏️') + '<b>그냥 쓰기</b><span class="meta">수준을 골라서 써요</span></button>' +
-      '</div></main>';
+      '</div></main>' + orgFoot() + '</div>';
     bindActs($app, {
       student: (b) => {
         const s = student(b.dataset.id);
@@ -202,10 +205,10 @@
     const choice = (k, sub) => '<button class="choice" data-act="type" data-t="' + k + '">' +
       '<span class="av" style="--tint:' + T[k].tint + '" aria-hidden="true">' + pic(T[k].icon) + '</span>' +
       '<span><b>' + T[k].name + '</b><span class="sub">' + sub + '</span></span>' + ic('chevron-right', 'go') + '</button>';
-    $app.innerHTML = hero(false) +
+    $app.innerHTML = '<div class="screen">' + hero(false) +
       '<main class="wrap"><div class="page-head"><h2>이 태블릿은 어디에서 쓰나요?</h2>' +
       '<p>처음 한 번만 고르면 돼요. 고른 곳에 맞는 수준을 먼저 보여 줘요. 나중에 선생님 화면의 설정에서 바꿀 수 있어요.</p></div>' +
-      '<div class="choice-grid">' + choice('school', '수준 1~2를 먼저 보여 줘요') + choice('class', '수준 2~4를 먼저 보여 줘요') + '</div></main>';
+      '<div class="choice-grid">' + choice('school', '수준 1~2를 먼저 보여 줘요') + choice('class', '수준 2~4를 먼저 보여 줘요') + '</div></main>' + orgFoot() + '</div>';
     bindActs($app, {
       type: (b) => {
         Store.settings.schoolType = b.dataset.t;
@@ -457,7 +460,7 @@
   function teacher(tab) {
     tab = tab || 'students';
     if (Store.settings.pin && !teacherUnlocked) {
-      $app.innerHTML = hero(false) + '<main class="wrap"><div class="page-head"><h2>선생님 화면</h2><p>비밀번호를 눌러 주세요.</p></div></main>';
+      $app.innerHTML = '<div class="screen">' + hero(false) + '<main class="wrap"><div class="page-head"><h2>선생님 화면</h2><p>비밀번호를 눌러 주세요.</p></div></main>' + orgFoot() + '</div>';
       pinGate();
       return;
     }
@@ -466,7 +469,7 @@
     $app.innerHTML = '<div class="t-layout"><nav class="t-nav" aria-label="선생님 메뉴">' +
       '<div class="brand"><span class="logo sm" aria-hidden="true">또</span><span><b>또박또박</b><small>선생님 화면</small></span></div>' +
       T_NAV.map(([k, icon, nm]) => '<a href="#/t/' + k + '" class="' + (k === tab ? 'on' : '') + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + ic(icon) + nm + '</a>').join('') +
-      '<span class="spacer"></span><a href="#/">' + ic('arrow-left') + '학생 화면으로</a></nav>' +
+      '<span class="spacer"></span><div class="t-org">' + ORG_LOGO + '</div><a href="#/">' + ic('arrow-left') + '학생 화면으로</a></nav>' +
       '<main class="t-main" id="tmain"></main></div>';
     const el = document.getElementById('tmain');
     return fns[tab](el);
