@@ -1,5 +1,5 @@
 /* 오프라인에서도 열리도록 화면 파일을 기기에 저장해 둡니다. 파일을 바꾸면 VERSION을 올리세요. */
-const VERSION = 'ttobak-v4';
+const VERSION = 'ttobak-v5';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',

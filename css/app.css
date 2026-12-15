@@ -102,7 +102,7 @@ img { max-width: 100%; }
 .btn.ghost:hover { background: rgba(36, 36, 32, .05); color: var(--ink); }
 .btn.warn { background: var(--danger-soft); color: var(--danger); }
 .btn.warn:hover { background: #f1d9cd; }
-.btn.small { min-height: 44px; padding: 0 15px; font-size: 15px; border-radius: var(--r-sm); gap: 6px; }
+.btn.small { min-height: 48px; padding: 0 16px; font-size: 15px; border-radius: var(--r-sm); gap: 6px; }
 .btn.lg, .btn.big { min-height: 60px; padding: 0 26px; font-size: 20px; border-radius: 18px; }
 .btn.xl { min-height: 70px; padding: 0 32px; font-size: 23px; border-radius: 22px; gap: 10px; }
 .btn[disabled] { opacity: .45; pointer-events: none; }
@@ -117,7 +117,7 @@ img { max-width: 100%; }
 .icon-btn:active { transform: scale(.95); }
 
 /* ---------- 이름표(로고와 글자) ---------- */
-.lockup { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; border-radius: 14px; }
+.lockup { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; color: var(--ink); text-decoration: none; border-radius: 14px; }
 .lockup .mark { display: block; width: auto; height: 54px; flex: none; -webkit-user-drag: none; user-select: none; }
 .lockup .wm { display: flex; flex-direction: column; line-height: 1.1; }
 .lockup .wm small { font-size: 14px; font-weight: 700; color: var(--ink-2); letter-spacing: .14em; }
@@ -453,7 +453,7 @@ body.writing { overflow: hidden; }
 .tool-group { display: flex; gap: 8px; }
 .swatches { display: flex; gap: 10px; padding: 0 6px; }
 .swatch {
-  width: 44px; height: 44px; border-radius: 50%; border: 0; flex: none; background: var(--c);
+  width: 48px; height: 48px; border-radius: 50%; border: 0; flex: none; background: var(--c);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); transition: box-shadow .15s ease, transform .1s ease;
 }
 .swatch.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--c); }
@@ -580,7 +580,7 @@ input[type=checkbox] { accent-color: var(--brand); }
 .seg label { position: relative; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 14px;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px;
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2);
   font-size: 16px; font-weight: 700; cursor: pointer; transition: background .12s ease, box-shadow .12s ease, color .12s ease;
 }
@@ -605,7 +605,7 @@ input[type=checkbox] { accent-color: var(--brand); }
 .tag.custom { background: var(--brand-soft); color: var(--brand-ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px;
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font-size: 15px; font-weight: 700;
 }
 .chip .pic { width: 22px; height: 22px; font-size: 18px; }
@@ -626,7 +626,7 @@ input[type=checkbox] { accent-color: var(--brand); }
 .rec .meta small { color: var(--ink-3); }
 .day-head { margin: 26px 0 12px; font-size: 16px; font-weight: 800; color: var(--ink-2); }
 .check-list { max-height: 420px; overflow: auto; padding: 4px 12px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-.check-list label { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+.check-list label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
 .check-list label:last-child { border-bottom: 0; }
 .check-list input { width: 22px; height: 22px; flex: none; }
 .check-list .pic { width: 26px; height: 26px; font-size: 22px; }
@@ -685,7 +685,7 @@ input[type=checkbox] { accent-color: var(--brand); }
   .lockup .wm small { font-size: 12px; }
   .lockup .wm b { font-size: 21px; }
   .appbar .acts .btn .lbl { display: none; }
-  .appbar .acts .btn { padding: 0 12px; }
+  .appbar .acts .btn { min-width: 48px; padding: 0 12px; }
   .wrap { padding: 0 16px 40px; }
   .topbar { padding: 10px 12px; gap: 10px; }
   .topbar h1 { font-size: 20px; }
