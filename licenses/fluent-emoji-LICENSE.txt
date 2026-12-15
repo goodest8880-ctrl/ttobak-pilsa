@@ -1,5 +1,5 @@
 Fluent Emoji (https://github.com/microsoft/fluentui-emoji)
-The pictures in the pics folder are Fluent Emoji (color), optimized for this website.
+The pictures in the pics folder are Fluent Emoji Flat, optimized for this website.
 
 MIT License
 

@@ -10,6 +10,7 @@
     return {
       version: 1,
       settings: {
+        introSeen: false,      // 소개 페이지를 봤는지
         schoolType: null,      // 'school' | 'class'
         tts: true,             // 소리로 읽어 주기
         sfx: true,             // 효과음
@@ -184,7 +185,9 @@
   }
   function importData(obj) {
     if (!obj || obj.app !== 'ttobak-pilsa' || !obj.state) return Promise.reject(new Error('형식이 맞지 않는 파일이에요.'));
+    var seen = !!(state && state.settings && state.settings.introSeen);
     state = merge(defaults(), obj.state);
+    if (seen) state.settings.introSeen = true;   // 이 기기에서 이미 본 소개 페이지는 다시 띄우지 않아요
     save();
     var recs = Array.isArray(obj.records) ? obj.records : [];
     return clearRecords().then(function () {

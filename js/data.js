@@ -1,4 +1,4 @@
-/* 또박또박 따라 쓰기 - 기본 문장 데이터
+/* 도담북스 필사노트 - 기본 문장 데이터
  * 수준 1~4, 수준마다 25개. 시는 줄마다 \n 으로 나눕니다.
  * [id, 수준, 문장, 그림, 출처(없으면 새로 씀)]
  * id는 기록과 연결되므로 바꾸지 마세요. 문장을 빼려면 선생님 화면에서 숨기면 됩니다.
@@ -6,16 +6,16 @@
 window.PILSA = window.PILSA || {};
 
 PILSA.LEVELS = [
-  { n: 1, name: '낱말', desc: '한두 글자 낱말', icon: '🌱', tint: '#fff3d6', deep: '#8a5a00' },
-  { n: 2, name: '짧은 문장', desc: '두세 마디 문장', icon: '🌷', tint: '#ffedf1', deep: '#b0234f' },
-  { n: 3, name: '좋은 문장', desc: '조금 긴 좋은 문장', icon: '🌳', tint: '#e6f5ec', deep: '#1c6e45' },
-  { n: 4, name: '긴 글 · 시', desc: '속담, 시, 긴 문장', icon: '🌈', tint: '#efecfd', deep: '#5640b2' }
+  { n: 1, name: '낱말', stage: '새싹', desc: '한두 글자 낱말', icon: '🌱', tint: '#f8efd3', deep: '#7d6418' },
+  { n: 2, name: '짧은 문장', stage: '꽃', desc: '두세 마디 문장', icon: '🌷', tint: '#f7e5db', deep: '#9a4f2e' },
+  { n: 3, name: '좋은 문장', stage: '나무', desc: '조금 긴 좋은 문장', icon: '🌳', tint: '#e4ece1', deep: '#46623f' },
+  { n: 4, name: '긴 글 · 시', stage: '열매', desc: '속담, 시, 긴 문장', icon: '🍎', tint: '#e1e9ee', deep: '#3c5d73' }
 ];
 
 /* 학교 유형별로 먼저 보여 줄 수준 */
 PILSA.SCHOOL_TYPES = {
-  school: { name: '특수학교', levels: [1, 2], icon: '🏫', tint: '#e6f0ff' },
-  class: { name: '특수학급', levels: [2, 3, 4], icon: '📚', tint: '#fff1dc' }
+  school: { name: '특수학교', levels: [1, 2], icon: '🏫', tint: '#e4ece1' },
+  class: { name: '특수학급', levels: [2, 3, 4], icon: '📚', tint: '#f8efd3' }
 };
 
 PILSA.BUILTIN = [

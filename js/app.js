@@ -1,4 +1,4 @@
-/* 또박또박 따라 쓰기 - 화면과 동작 */
+/* 도담북스 필사노트 - 화면과 동작 */
 (function () {
   'use strict';
   const $app = document.getElementById('app');
@@ -6,19 +6,23 @@
   const { ic, pic } = UI;
   const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
   const COLORS = [
-    { n: '검정', v: '#1c2024' }, { n: '파랑', v: '#3e63dd' }, { n: '빨강', v: '#e5484d' }, { n: '초록', v: '#23905d' }
+    { n: '먹색', v: '#242420' }, { n: '남색', v: '#2f5d8a' }, { n: '빨강', v: '#c24a3a' }, { n: '초록', v: '#3e7a4c' }
   ];
-  /* 학생 그림 뒤에 깔리는 연한 색 */
-  const TINTS = ['#fff1d6', '#e6f0ff', '#e6f5ec', '#f0ebff', '#ffe9ee', '#e2f5f3', '#fdeee2'];
+  /* 학생 그림 뒤에 깔리는 연한 색(자연에서 온 색) */
+  const TINTS = ['#f8efd3', '#e4ece1', '#f7e5db', '#e1e9ee', '#efe7f1', '#e3efea', '#f3ece2'];
   const tintOf = (e) => {
     let h = 0;
     for (const ch of String(e || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
     return TINTS[h % TINTS.length];
   };
   const lvStyle = (L) => '--tint:' + L.tint + ';--deep:' + L.deep;
-  /* 도담북스 표시(첫 화면 아래, 선생님 메뉴, 학습지 꼬리말) */
+  /* 도담북스 표시: 맨 위 이름표(새싹과 책 그림 + 글자), 아래쪽 전체 로고, 학습지 꼬리말 */
+  const APP_NAME = '도담북스 필사노트';
   const ORG_LOGO = '<img src="img/dodam-logo.png" width="640" height="291" alt="도담북스 · 학생 맞춤형 자기주도 독서교육 연구회" draggable="false">';
+  const MARK = '<img class="mark" src="img/dodam-mark.png" width="214" height="320" alt="" draggable="false">';
   const orgFoot = () => '<footer class="site-foot">' + ORG_LOGO + '</footer>';
+  const lockup = (top, big, cls, href) => '<a class="lockup' + (cls ? ' ' + cls : '') + '" href="' + (href || '#/') + '" aria-label="' + APP_NAME + (href === '#/t' ? ' 선생님 화면' : ' 처음 화면') + '">' +
+    MARK + '<span class="wm"><small>' + top + '</small><b>' + big + '</b></span></a>';
   const avatarHTML = (e) => '<span class="av" style="--tint:' + tintOf(e) + '" aria-hidden="true">' + pic(e) + '</span>';
   const MODE_NAME = { trace: '따라 쓰기', copy: '보고 쓰기' };
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -127,6 +131,7 @@
   /* ---------- 라우터 ---------- */
   const routes = [
     [/^#?\/?$/, home],
+    [/^#\/intro$/, intro],
     [/^#\/s\/([^/]+)$/, levelPicker],
     [/^#\/s\/([^/]+)\/l\/([1-4])$/, sentenceList],
     [/^#\/s\/([^/]+)\/w\/([^/]+)$/, writeScreen],
@@ -172,23 +177,99 @@
       '<button class="pill" data-act="nav" data-to="#/s/' + esc(stu.id) + '/stickers" aria-label="내 스티커 ' + Store.stickerCount(stu.id) + '개 보기">' + pic('⭐') + Store.stickerCount(stu.id) + '</button>';
   }
 
-  /* ---------- 첫 화면 ---------- */
-  function hero(withTeacher) {
-    return '<div class="home-bg" aria-hidden="true"></div><header class="appbar">' +
-      '<div class="brand"><span class="logo" aria-hidden="true">또</span><span><b>또박또박</b><small>따라 쓰기</small></span></div>' +
-      (withTeacher ? '<button class="btn soft small teacher-link" data-act="nav" data-to="#/t">' + ic('lock') + '선생님</button>' : '') +
-      '</header>';
+  /* ---------- 머리말 ---------- */
+  function appbar(acts) {
+    return '<div class="home-bg" aria-hidden="true"></div><header class="appbar">' + lockup('도담북스', '필사노트') +
+      (acts ? '<div class="acts">' + acts + '</div>' : '') + '</header>';
+  }
+  const btnIntro = () => '<button class="btn ghost small" data-act="nav" data-to="#/intro" aria-label="앱 소개 보기">' + ic('circle-help') + '<span class="lbl">소개</span></button>';
+  const btnTeacher = () => '<button class="btn soft small teacher-link" data-act="nav" data-to="#/t" aria-label="선생님 화면">' + ic('lock') + '<span class="lbl">선생님</span></button>';
+
+  /* ---------- 소개 페이지(처음 들어오면 한 번 보여 줘요) ---------- */
+  function intro() {
+    const seen = !!Store.settings.introSeen;
+    const startLabel = seen ? '처음 화면으로' : '시작하기';
+    const feats = [
+      ['🌱', '#f8efd3', '수준별 문장 100개', '낱말부터 시까지 네 단계로 나눈 문장 100개가 들어 있어요. 우리 반 문장도 넣을 수 있어요.'],
+      ['✍️', '#f7e5db', '손가락과 펜으로 따라 쓰기', '연한 글씨 위에 따라 쓰거나 빈칸에 보고 써요. 펜으로 쓸 때는 손바닥이 닿아도 괜찮아요.'],
+      ['🔊', '#e1e9ee', '소리로 읽어 주기', '문장을 소리로 들려줘요. 글을 다 읽지 못해도 혼자 시작할 수 있어요.'],
+      ['⭐', '#fbf1d5', '칭찬과 스티커', '한 문장을 다 쓰면 이름을 불러 칭찬하고 스티커를 줘요. 모은 스티커는 스티커 판에서 봐요.'],
+      ['🖨️', '#e4ece1', 'A4 학습지 인쇄', '고른 문장으로 따라 쓰기 학습지를 만들어 연필로 써요. PDF 파일로도 저장돼요.'],
+      ['📊', '#f3ece2', '학습 기록', '학생이 쓴 글씨가 그림으로 남아요. 날짜별로 보고, 표로 저장하거나 인쇄해요.']
+    ];
+    const steps = [
+      ['선생님', '학교와 학생을 정해요', '특수학교나 특수학급을 고르면 알맞은 수준을 먼저 보여 줘요. 선생님 화면에서 학생마다 별명, 그림, 수준을 정해요.'],
+      ['학생', '이름 카드를 누르고 따라 써요', '문장을 듣고 연한 글씨를 따라 쓴 뒤 "다 썼어요"를 눌러요. 다 쓰면 칭찬 스티커를 받아요.'],
+      ['함께', '기록을 보고 학습지로 이어 가요', '쓴 글씨는 날짜별 기록으로 남아요. 같은 문장을 A4 학습지로 인쇄해 연필로 다시 써요.']
+    ];
+    const exOf = (n) => Store.sentencesOf(n).slice(0, n === 1 ? 3 : 1).map((x) => firstLine(x.text)).join(', ');
+    const nbCells = ['나', '는', ' ', '소', '중', '해', '요'].map((ch, i) => ch === ' ' ? '<span class="nb-cell gap"></span>' :
+      '<span class="nb-cell' + (i < 2 ? ' ink' : '') + '"><span>' + ch + '</span>' + (i === 3 ? pic('✏️', 'pen') : '') + '</span>').join('');
+    $app.innerHTML = '<div class="screen intro">' +
+      appbar(seen ? '<button class="btn soft small" data-act="start">' + ic('house') + '<span class="lbl">처음 화면으로</span></button>' : '') +
+      '<main class="wrap">' +
+      '<section class="intro-hero"><div class="ih-text">' +
+      '<p class="eyebrow">' + pic('🌱') + '특수학교 · 특수학급을 위한 한글 따라 쓰기</p>' +
+      '<h1><span class="org">도담북스</span><span class="hl">필사노트</span></h1>' +
+      '<p class="lede">좋은 문장을 태블릿에 손가락이나 펜으로 또박또박 따라 써요. 수준에 맞는 문장을 소리로 읽어 주고, 다 쓰면 칭찬 스티커를 줘요. 같은 문장을 A4 학습지로 인쇄해 연필로도 써요.</p>' +
+      '<div class="cta"><button class="btn primary xl" data-act="start">' + startLabel + ic('arrow-right') + '</button>' +
+      '<button class="btn ghost lg" data-act="more">' + ic('arrow-down') + '무엇을 할 수 있나요?</button></div>' +
+      '<ul class="trust"><li>' + ic('tablet-smartphone') + '태블릿, 휴대폰, 컴퓨터</li><li>' + ic('log-in') + '로그인 없이 바로</li><li>' + ic('heart') + '누구나 무료</li></ul>' +
+      '</div><div class="ih-art" aria-hidden="true"><div class="nb">' +
+      '<div class="nb-top"><span class="pbox">' + pic('💖') + '</span><b>나는 소중해요.</b><span class="nb-listen">' + ic('volume-2') + '<span>듣기</span></span></div>' +
+      '<div class="nb-cells">' + nbCells + '</div>' +
+      '<div class="nb-tools">' + COLORS.map((c) => '<i style="--c:' + c.v + '"></i>').join('') + '<span class="done">' + ic('check') + '다 썼어요</span></div>' +
+      '<div class="nb-sticker">' + pic('⭐') + '참 잘했어요!</div></div></div></section>' +
+      '<section class="intro-sec" id="features"><div class="sec-head"><span class="kicker">할 수 있는 것</span><h2>보고, 듣고, 따라 쓰며 자라요</h2>' +
+      '<p>지적장애 학생도 혼자 할 수 있도록 큰 글씨, 큰 버튼, 쉬운 말로 만들었어요.</p></div>' +
+      '<div class="feat-grid">' + feats.map(([e, t, h, p]) => '<div class="feat"><span class="fpic" style="--tint:' + t + '" aria-hidden="true">' + pic(e) + '</span><h3>' + h + '</h3><p>' + p + '</p></div>').join('') + '</div></section>' +
+      '<section class="intro-sec"><div class="sec-head"><span class="kicker">네 단계</span><h2>새싹에서 열매까지, 수준에 맞게</h2>' +
+      '<p>학생마다 수준을 정해 두면 자기 수준의 문장부터 바로 시작해요.</p></div>' +
+      '<div class="grow-path">' + PILSA.LEVELS.map((L) => '<div class="gp" style="' + lvStyle(L) + '"><span class="gpic" aria-hidden="true">' + pic(L.icon) + '</span>' +
+        '<span class="lv">수준 ' + L.n + ' · ' + L.stage + '</span><b>' + esc(L.name) + '</b><span class="ex">' + esc(exOf(L.n)) + '</span></div>').join('') + '</div></section>' +
+      '<section class="intro-sec"><div class="sec-head"><span class="kicker">사용 순서</span><h2>이렇게 써요</h2></div>' +
+      '<ol class="steps">' + steps.map(([who, h, p], i) => '<li class="step"><span class="num">' + (i + 1) + '</span><span class="who-chip">' + who + '</span><h3>' + h + '</h3><p>' + p + '</p></li>').join('') + '</ol>' +
+      '<div class="privacy"><span class="shield" aria-hidden="true">' + ic('shield-check') + '</span><div><h3>학생 정보는 이 기기 밖으로 나가지 않아요</h3><ul>' +
+      ['로그인과 회원가입이 없어요', '이름과 기록은 이 기기에만 저장돼요', '인터넷이 끊겨도 써져요', '다른 기기로는 백업 파일로 옮겨요'].map((t) => '<li>' + ic('check') + t + '</li>').join('') +
+      '</ul></div></div></section>' +
+      '<section class="intro-end">' + MARK + '<h2>오늘부터 한 글자씩, 천천히 시작해요</h2>' +
+      '<button class="btn primary xl" data-act="start">' + startLabel + ic('arrow-right') + '</button>' +
+      '<p class="tip">' + ic('tablet-smartphone') + '태블릿 홈 화면에 추가하면 앱처럼 화면 가득 열려요.</p></section>' +
+      '</main>' + orgFoot() + '</div>';
+    bindActs($app, {
+      start: () => {
+        if (!Store.settings.introSeen) { Store.settings.introSeen = true; Store.save(); }
+        go('#/');
+      },
+      more: () => {
+        const f = document.getElementById('features');
+        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (f) f.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      }
+    });
   }
 
+  /* ---------- 첫 화면 ---------- */
+  function todayLabel() { const d = new Date(); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일'; }
+
   function home() {
+    if (!Store.settings.introSeen) { location.replace('#/intro'); return; }
     if (!Store.settings.schoolType) return setup();
     const list = Store.state.students;
-    $app.innerHTML = '<div class="screen">' + hero(true) +
-      '<main class="wrap"><div class="page-head"><h2>누가 쓸까요?</h2>' +
-      '<p>' + (list.length ? '내 이름 카드를 눌러요.' : '선생님 화면에서 학생을 등록하면 여기에 이름 카드가 생겨요.') + '</p></div>' +
-      '<div class="people">' +
-      list.map((s) => '<button class="person" data-act="student" data-id="' + esc(s.id) + '">' + avatarHTML(s.avatar) + '<b>' + esc(s.name) + '</b>' +
-        '<span class="meta">수준 ' + s.level + '<i class="dot"></i>' + pic('⭐') + Store.stickerCount(s.id) + '</span></button>').join('') +
+    const card = (s) => {
+      const L = level(s.level) || level(1);
+      return '<button class="person" data-act="student" data-id="' + esc(s.id) + '">' + avatarHTML(s.avatar) + '<b>' + esc(s.name) + '</b>' +
+        '<span class="meta"><span class="lv-chip" style="' + lvStyle(L) + '">' + pic(L.icon) + '수준 ' + L.n + '</span>' +
+        '<span class="stars" aria-label="스티커 ' + Store.stickerCount(s.id) + '개">' + pic('⭐') + Store.stickerCount(s.id) + '</span></span></button>';
+    };
+    const empty = '<div class="empty-card"><img src="img/dodam-mark.png" width="214" height="320" alt="">' +
+      '<div><h3>아직 학생 카드가 없어요</h3><p>선생님 화면에서 학생을 추가하면 여기에 이름 카드가 생겨요.</p>' +
+      '<button class="btn primary" data-act="nav" data-to="#/t/students">' + ic('user-plus') + '학생 추가하기</button></div></div>';
+    $app.innerHTML = '<div class="screen">' + appbar(btnIntro() + btnTeacher()) +
+      '<main class="wrap"><div class="home-head"><div><p class="today">' + ic('calendar') + todayLabel() + '</p>' +
+      '<h2><span class="hl">누가</span> 쓸까요?</h2>' +
+      '<p class="sub">' + (list.length ? '내 이름 카드를 눌러요.' : '학생 카드를 만들거나, 그냥 쓰기로 바로 시작해요.') + '</p></div></div>' +
+      '<div class="people">' + (list.length ? list.map(card).join('') : empty) +
       '<button class="person guest" data-act="nav" data-to="#/s/guest">' + avatarHTML('✏️') + '<b>그냥 쓰기</b><span class="meta">수준을 골라서 써요</span></button>' +
       '</div></main>' + orgFoot() + '</div>';
     bindActs($app, {
@@ -205,8 +286,8 @@
     const choice = (k, sub) => '<button class="choice" data-act="type" data-t="' + k + '">' +
       '<span class="av" style="--tint:' + T[k].tint + '" aria-hidden="true">' + pic(T[k].icon) + '</span>' +
       '<span><b>' + T[k].name + '</b><span class="sub">' + sub + '</span></span>' + ic('chevron-right', 'go') + '</button>';
-    $app.innerHTML = '<div class="screen">' + hero(false) +
-      '<main class="wrap"><div class="page-head"><h2>이 태블릿은 어디에서 쓰나요?</h2>' +
+    $app.innerHTML = '<div class="screen">' + appbar(btnIntro()) +
+      '<main class="wrap"><div class="page-head"><h2>이 태블릿은 <span class="hl">어디에서</span> 쓰나요?</h2>' +
       '<p>처음 한 번만 고르면 돼요. 고른 곳에 맞는 수준을 먼저 보여 줘요. 나중에 선생님 화면의 설정에서 바꿀 수 있어요.</p></div>' +
       '<div class="choice-grid">' + choice('school', '수준 1~2를 먼저 보여 줘요') + choice('class', '수준 2~4를 먼저 보여 줘요') + '</div></main>' + orgFoot() + '</div>';
     bindActs($app, {
@@ -227,7 +308,7 @@
     const order = [1, 2, 3, 4];
     const prog = Store.progressOf(sid);
     $app.innerHTML = topbar({ back: '#/', backIcon: 'house', backLabel: '처음 화면', title: '수준을 골라요', stu }) +
-      '<main class="wrap"><div class="levels" style="margin-top:26px">' +
+      '<main class="wrap"><div class="lv-head"><h2>어떤 글을 써 볼까요?</h2><p>새싹에서 열매까지, 쓰고 싶은 수준을 눌러요.</p></div><div class="levels">' +
       order.map((n) => {
         const L = level(n);
         const list = Store.sentencesOf(n);
@@ -238,7 +319,7 @@
         const pct = list.length ? Math.round(done / list.length * 100) : 0;
         return '<button class="level-card' + (isRec ? '' : ' other') + '" style="' + lvStyle(L) + '" data-act="nav" data-to="#/s/' + esc(sid) + '/l/' + n + '">' +
           (badge ? '<span class="badge">' + badge + '</span>' : '') +
-          '<span class="lv-pic" aria-hidden="true">' + pic(L.icon) + '</span><span class="lv">수준 ' + n + '</span>' +
+          '<span class="lv-pic" aria-hidden="true">' + pic(L.icon) + '</span><span class="lv">수준 ' + n + ' · ' + L.stage + '</span>' +
           '<span class="nm">' + esc(L.name) + '</span><span class="ex">' + esc(ex) + '</span>' +
           '<span class="foot"><span class="bar"><i style="width:' + pct + '%"></i></span>' + done + ' / ' + list.length + '</span></button>';
       }).join('') + '</div></main>';
@@ -385,11 +466,11 @@
       });
       const fb = overlay.querySelector('.btn'); if (fb) fb.focus();
       if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const hues = ['#3e63dd', '#f2b526', '#23905d', '#e5484d', '#8e6ae0', '#12a594', '#ff8a4c'];
+        const hues = ['#9cb098', '#4a6b47', '#bcd0b5', '#e2b33c', '#f2d57e', '#e8a27c', '#c2643f', '#7fa3bc'];
         confetti = document.createElement('div');
         confetti.className = 'confetti';
         confetti.setAttribute('aria-hidden', 'true');
-        confetti.innerHTML = Array.from({ length: 46 }, () => '<i class="' + (Math.random() < 0.35 ? 'c' : '') + '" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + pick(hues) +
+        confetti.innerHTML = Array.from({ length: 46 }, () => '<i class="' + pick(['leaf', 'leaf', 'c', '']) + '" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + pick(hues) +
           ';--dx:' + Math.round(Math.random() * 160 - 80) + 'px;--rot:' + Math.round(360 + Math.random() * 540) + 'deg;animation-duration:' +
           (2.4 + Math.random() * 1.8).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's"></i>').join('');
         document.body.appendChild(confetti);
@@ -460,14 +541,14 @@
   function teacher(tab) {
     tab = tab || 'students';
     if (Store.settings.pin && !teacherUnlocked) {
-      $app.innerHTML = '<div class="screen">' + hero(false) + '<main class="wrap"><div class="page-head"><h2>선생님 화면</h2><p>비밀번호를 눌러 주세요.</p></div></main>' + orgFoot() + '</div>';
+      $app.innerHTML = '<div class="screen">' + appbar('') + '<main class="wrap"><div class="page-head"><h2>선생님 화면</h2><p>비밀번호를 눌러 주세요.</p></div></main>' + orgFoot() + '</div>';
       pinGate();
       return;
     }
     const fns = { students: tStudents, sentences: tSentences, records: tRecords, print: tPrint, settings: tSettings, help: tHelp };
     if (!fns[tab]) return go('#/t');
     $app.innerHTML = '<div class="t-layout"><nav class="t-nav" aria-label="선생님 메뉴">' +
-      '<div class="brand"><span class="logo sm" aria-hidden="true">또</span><span><b>또박또박</b><small>선생님 화면</small></span></div>' +
+      lockup('도담북스 필사노트', '선생님 화면', 'sm', '#/t') +
       T_NAV.map(([k, icon, nm]) => '<a href="#/t/' + k + '" class="' + (k === tab ? 'on' : '') + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + ic(icon) + nm + '</a>').join('') +
       '<span class="spacer"></span><div class="t-org">' + ORG_LOGO + '</div><a href="#/">' + ic('arrow-left') + '학생 화면으로</a></nav>' +
       '<main class="t-main" id="tmain"></main></div>';
@@ -660,7 +741,7 @@
         const head = ['날짜', '시간', '학생', '수준', '문장', '쓰기 방식', '걸린 시간(초)', '칸 채움(%)'];
         const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
         const lines = [head.join(',')].concat(rows.map((r) => [dayKey(r.createdAt), timeLabel(r.createdAt), who(r.studentId), r.level, oneLine(r.text), MODE_NAME[r.mode], r.seconds || '', r.coverage == null ? '' : r.coverage].map(q).join(',')));
-        download('또박또박-기록-' + dayKey(Date.now()) + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+        download('필사노트-기록-' + dayKey(Date.now()) + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
       },
       print: () => {
         if (!rows.length) { toast('인쇄할 기록이 없어요.'); return; }
@@ -668,7 +749,7 @@
         const first = rows[rows.length - 1], last = rows[0];
         printPages(Worksheet.portfolio(recs, {
           title: (sel === 'all' ? '전체 학생' : who(sel)) + ' 학습 기록',
-          subtitle: '또박또박 따라 쓰기',
+          subtitle: APP_NAME,
           range: dayLabel(Math.min(first.createdAt, last.createdAt)) + ' ~ ' + dayLabel(Math.max(first.createdAt, last.createdAt))
         }));
       }
@@ -724,7 +805,7 @@
     }
     function opts() {
       const L = level(o.level);
-      return { size: o.size || sizeFor(o.level), trace: o.trace, copy: o.copy, tone: o.tone, emoji: o.emoji, name: o.name, title: '또박또박 따라 쓰기', subtitle: '수준 ' + L.n + ' · ' + L.name };
+      return { size: o.size || sizeFor(o.level), trace: o.trace, copy: o.copy, tone: o.tone, emoji: o.emoji, name: o.name, title: APP_NAME, subtitle: '수준 ' + L.n + ' · ' + L.name };
     }
     function pages() { return Worksheet.worksheet(selected(), opts()); }
     function paintCtl() {
@@ -858,7 +939,7 @@
       nopin: () => { st.pin = ''; Store.save(); toast('비밀번호를 없앴어요.'); tSettings(el); },
       backup: () => {
         const withImg = el.querySelector('[name=withImg]').checked;
-        Store.exportData(withImg).then((data) => download('또박또박-백업-' + dayKey(Date.now()) + '.json', JSON.stringify(data), 'application/json'));
+        Store.exportData(withImg).then((data) => download('필사노트-백업-' + dayKey(Date.now()) + '.json', JSON.stringify(data), 'application/json'));
       },
       wipeRec: () => confirmBox('모든 학습 기록을 지울까요?', '학생과 문장은 그대로 두고, 쓴 글씨 기록과 스티커만 지워요.', '지우기', true).then((ok) => {
         if (!ok) return;
@@ -878,7 +959,7 @@
       '<div class="box"><h3 style="margin-top:0">1. 처음 준비 (5분)</h3><ol>' +
       '<li>태블릿 브라우저로 이 웹사이트 주소를 열어요.</li>' +
       '<li>홈 화면에 추가해요. 아이패드는 사파리의 공유 버튼에서 "홈 화면에 추가", 갤럭시탭은 크롬 메뉴(⋮)에서 "홈 화면에 추가"를 눌러요. 앱처럼 화면 가득 열리고, 인터넷이 잠깐 끊겨도 써져요.</li>' +
-      '<li>처음 화면에서 특수학교나 특수학급을 골라요.</li>' +
+      '<li>처음 들어오면 나오는 소개 페이지에서 "시작하기"를 누르고, 특수학교나 특수학급을 골라요. 소개 페이지는 첫 화면 위쪽의 "소개" 버튼으로 언제든 다시 볼 수 있어요.</li>' +
       '<li>선생님 화면의 "학생"에서 학생마다 별명, 그림, 수준, 쓰기 방식을 정해요.</li></ol></div>' +
       '<div class="box"><h3 style="margin-top:0">2. 수업에서</h3><ol>' +
       '<li>학생이 첫 화면에서 자기 그림 카드를 눌러요.</li>' +
@@ -898,7 +979,8 @@
       '<div class="box"><h3 style="margin-top:0">5. 문장과 글꼴</h3><ul>' +
       '<li>기본 문장 100개는 새로 쓴 문장, 속담, 저작권 보호기간이 끝난 시(김소월, 이육사, 윤동주, 정지용, 권태응)로 만들었어요.</li>' +
       '<li>글꼴은 Pretendard(SIL 오픈 폰트 라이선스 1.1)를 이 웹사이트에 맞게 줄인 "Ttobak Sans"를 써요.</li>' +
-      '<li>그림은 Microsoft Fluent Emoji(MIT 라이선스), 아이콘은 Lucide(ISC 라이선스)를 써요. 그래서 어느 기기에서나 같은 모양으로 보여요.</li></ul></div></div>';
+      '<li>그림은 Microsoft Fluent Emoji Flat(MIT 라이선스), 아이콘은 Lucide(ISC 라이선스)를 써요. 그래서 어느 기기에서나 같은 모양으로 보여요.</li>' +
+      '<li>새싹과 책 그림이 있는 로고는 도담북스(학생 맞춤형 자기주도 독서교육 연구회)의 표시예요.</li></ul></div></div>';
   }
 
   /* ---------- 시작 ---------- */

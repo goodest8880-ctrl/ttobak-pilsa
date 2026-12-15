@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var SIZES = { l: 20, m: 16, s: 12.5 };            // 칸 크기(mm)
-  var TONE = { light: '#c2c9d4', medium: '#9fa9b8', dark: '#7c8696' };
+  var TONE = { light: '#c8c6be', medium: '#a7a59b', dark: '#85837a' };
   var CONTENT_W = 186;                               // 210 - 좌우 여백 24
   var BODY_H = 297 - 24 - 18 - 9;                    // 머리말, 꼬리말 뺀 높이
   var MODEL_H = 10, ROW_GAP = 2, BLOCK_GAP = 5;
@@ -35,7 +35,7 @@
   }
 
   function headHTML(o) {
-    return '<div class="ws-head"><div class="ws-title"><small>' + esc(o.subtitle || '') + '</small>' + esc(o.title || '또박또박 따라 쓰기') + '</div>' +
+    return '<div class="ws-head"><div class="ws-title"><small>' + esc(o.subtitle || '') + '</small>' + esc(o.title || '도담북스 필사노트') + '</div>' +
       (o.name ? '<div class="ws-fill">이름<u></u> 날짜<u class="short"></u>월<u class="short"></u>일</div>' : '') +
       '</div>';
   }
@@ -77,7 +77,7 @@
     var n = pages.length;
     return pages.map(function (p, idx) {
       return '<div class="sheet">' + headHTML(o) + p.join('') +
-        '<div class="ws-foot">' + LOGO + '<span>또박또박 따라 쓰기 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
+        '<div class="ws-foot">' + LOGO + '<span>도담북스 필사노트 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
     });
   }
 
@@ -95,7 +95,7 @@
           return '<div class="port-item">' + (r.image ? '<img alt="" src="' + esc(r.image) + '">' : '<div style="height:62mm"></div>') +
             '<div><b>' + esc(r.text.replace(/\n/g, ' / ')) + '</b><br>' + esc(r.when) + ' · 수준 ' + esc(r.level) + ' · ' + esc(r.modeName) + '</div></div>';
         }).join('') + '</div>' +
-        '<div class="ws-foot">' + LOGO + '<span>또박또박 따라 쓰기 · 학습 기록 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
+        '<div class="ws-foot">' + LOGO + '<span>도담북스 필사노트 · 학습 기록 · ' + (idx + 1) + ' / ' + n + '</span></div></div>';
     });
   }
 
